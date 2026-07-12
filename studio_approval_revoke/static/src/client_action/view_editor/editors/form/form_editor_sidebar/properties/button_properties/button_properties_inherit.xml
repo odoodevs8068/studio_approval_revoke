@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+        <t t-name="studio_approval_revoke.StudioInteractiveEditorProperties.Button"
+           t-inherit="web_studio.ViewEditor.InteractiveEditorProperties.Button"
+           t-inherit-mode="extension">
+            <xpath expr="//ViewStructureProperties/div" position="inside">
+                <div class="border-top border-secondary mt-3">
+                    <Property
+                            name="'studio_revoke_approval'"
+                            type="'boolean'"
+                            value="isRevokeApprovalEnabled"
+                            onChange.bind="onRevokeEnableApproval">
+                        Set Revoke Approval Rule
+                    </Property>
+                    <t t-if="isRevokeApprovalEnabled and state.revokeSpec">
+                        <t t-foreach="state.revokeSpec.rules"
+                           t-as="rule"
+                           t-key="rule.id">
+                            <Record
+                                    t-props="revokeRecordProps"
+                                    values="rule"
+                                    onRecordChanged="(r,c)=>this.onChangeRevokeApprovalRecord(r,c,rule.id)"
+                                    t-slot-scope="data">
+                                <div class="o_web_studio_sidebar_tags">
+                                    <label>
+                                        Select Approval Rules To Revoke
+                                    </label>
+                                    <div class="o_field_widget">
+                                        <Many2ManyTagsField
+                                                id="'studio_approval_rule_ids'"
+                                                name="'studio_approval_rule_ids'"
+                                                record="data.record"/>
+
+                                    </div>
+                                </div>
+                            </Record>
+                        </t>
+                    </t>
+                </div>
+            </xpath>
+        </t>
+</templates>
+
+
+

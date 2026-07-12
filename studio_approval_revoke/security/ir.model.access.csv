@@ -1,0 +1,2 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_studio_approval_revoke,access.studio.approval.revoke,model_studio_approval_revoke,,1,1,1,1

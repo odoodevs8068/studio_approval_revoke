@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+
+    <record id="view_studio_approval_revoke_form_view" model="ir.ui.view">
+        <field name="name">view_studio_approval_revoke_form_view</field>
+        <field name="model">studio.approval.revoke</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <group string="Base Info">
+                            <field name="name"/>
+                            <field name="model_name"/>
+                            <field name="active"/>
+                        </group>
+                        <group string="Params">
+                            <field name="method"/>
+                            <field name="action_id"/>
+                        </group>
+                    </group>
+                    <group string="Studio Approval Rules">
+                        <field name="studio_approval_rule_ids" widget="many2many"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_studio_approval_revoke_tree_view" model="ir.ui.view">
+        <field name="name">lc_statement_form_view</field>
+        <field name="model">studio.approval.revoke</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="model_name"/>
+                <field name="method"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_studio_approval_revoke" model="ir.actions.act_window">
+        <field name="name">Studio Approval Revoke</field>
+        <field name="res_model">studio.approval.revoke</field>
+        <field name="view_mode">list,form</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="view_id" ref="studio_approval_revoke.view_studio_approval_revoke_tree_view"/>
+    </record>
+
+
+    <menuitem id="menu_studio_approval_revoke_submenu"
+              name="Studio Approval Revoke"
+              parent="base.next_id_2"
+              action="studio_approval_revoke.action_studio_approval_revoke"
+              sequence="110"/>
+
+
+</odoo>

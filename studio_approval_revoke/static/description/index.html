@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width,initial-scale=1"/>
+    <title>Studio Approval Revoke</title>
+</head>
+
+<body style="margin:0; padding:0; background:#f4f6f9; font-family:Arial, Helvetica, sans-serif; color:#2c3e50;">
+
+<div style="width:92%; max-width:1200px; margin:40px auto;">
+    <div style="margin:35px 0; text-align:center;">
+        <img src="./assets/screenshots/banner.png"
+            alt="Studio Approval Revoke Demo"
+            style="
+                width:100%;
+                max-width:1100px;
+                border-radius:12px;
+                border:1px solid #d9e2ec;
+                box-shadow:0 8px 25px rgba(0,0,0,.12);
+                display:block;
+                margin:auto;
+            ">
+    </div>
+
+    <div style="margin:35px 0; text-align:center;">
+        <img src="./assets/screenshots/sar.gif"
+            alt="Studio Approval Revoke Demo"
+            style="
+                width:100%;
+                max-width:1100px;
+                border-radius:12px;
+                border:1px solid #d9e2ec;
+                box-shadow:0 8px 25px rgba(0,0,0,.12);
+                display:block;
+                margin:auto;
+            ">
+    </div>
+
+    <h2 style="margin-top:60px; color:#203a43;">Studio Approval Automatic Revoke</h2>
+
+    <p style="line-height:26px;">
+        <b>Studio Approval Automatic Revoke</b> extends the native Odoo 18 Enterprise Studio Approval mechanism by
+        automatically revoking previously granted approvals whenever a configured button is executed.
+        This ensures that temporary approvals remain valid only until the intended business action is completed,
+        preventing users from reusing old approvals indefinitely. The implementation is designed as a lightweight
+        extension that integrates seamlessly with Odoo Studio while maintaining excellent performance,
+        scalability, and upgrade compatibility.
+    </p>
+
+    <div style="display:flex; flex-wrap:wrap; gap:20px;">
+        <div style="flex:1; min-width:45%; background:#eef2f7; padding:18px; border-radius:10px;">
+            <h3 style="margin-top:10px; color:#2c5364;">🔄 Execution Flow</h3>
+            <ul style="line-height:26px;">
+                <li>Administrator enables <b>Revoke Approval</b> for any  Buttons or Actions.</li>
+                <li>User requests approval and receives authorization.</li>
+                <li>User performs the approved action.</li>
+                <li>The frontend detects the configured button.</li>
+                <li>The current record is automatically saved if required.</li>
+                <li>A lightweight ORM RPC calls the revoke service.</li>
+                <li>Matching approval entries are removed.</li>
+                <li>The original Odoo button action executes normally.</li>
+                <li>If the user needs to perform the protected operation again, a fresh approval request is required.</li>
+            </ul>
+
+            <h3 style="margin-top:30px; color:#2c5364;">⚙️ Backend Model Design</h3>
+
+            <p style="line-height:26px;">
+                The module introduces a dedicated configuration model
+                <b>studio.approval.revoke</b> that stores revoke mappings independently from
+                Odoo Studio Approval Rules. It acts only as a lightweight configuration layer,
+                keeping business models completely untouched.
+            </p>
+
+            <ul style="line-height:26px;">
+                <li>Dedicated configuration model with minimal fields.</li>
+                <li>Indexed fields (<b>model_name</b>, <b>method</b>, <b>action_id</b>, <b>active</b>) provide efficient lookups.</li>
+                <li>No computed fields.</li>
+                <li>No onchange methods.</li>
+                <li>No stored dependencies.</li>
+                <li>No inheritance of business models.</li>
+                <li>Configuration remains isolated from business documents.</li>
+            </ul>
+
+            <h3 style="margin-top:30px; color:#2c5364;">🚀 Query Optimization</h3>
+
+            <ul style="line-height:26px;">
+                <li>Frequently searched columns are indexed.</li>
+                <li>Uses highly selective ORM domains.</li>
+                <li><b>limit=1</b> is used wherever only one configuration record is expected.</li>
+                <li>No expensive joins or aggregation queries.</li>
+                <li>Approval entry searches filter by Model, Rule and Record ID.</li>
+                <li>Configuration lookups remain extremely fast even as business data grows.</li>
+            </ul>
+
+            <h3 style="margin-top:30px; color:#2c5364;">🌐 Controller Architecture</h3>
+
+            <p style="line-height:26px;">
+                Instead of replacing Web Studio behaviour, the module extends
+                <b>WebStudioController</b> by introducing a single custom operation:
+                <b>enable_revoke_approval</b>. This approach follows Odoo's extension architecture
+                and minimizes maintenance effort during upgrades.
+            </p>
+
+            <ul style="line-height:26px;">
+                <li>No override of Studio's primary editing workflow.</li>
+                <li>No duplication of existing controller logic.</li>
+                <li>Uses Studio's native operation dispatch mechanism.</li>
+                <li>Responsible only for applying revoke metadata to XML views.</li>
+                <li>Minimal impact on future Studio updates.</li>
+            </ul>
+
+            <h3 style="margin-top:30px; color:#2c5364;">⚡ Batched Service Optimization</h3>
+
+            <p style="line-height:26px;">
+                The module includes a custom batched service for
+                <b>get_revoke_spec()</b>. Instead of sending multiple RPC requests
+                while Studio loads several configured buttons, requests are automatically
+                grouped into a single ORM call.
+            </p>
+
+            <ul style="line-height:26px;">
+                <li>Combines multiple frontend requests into one RPC.</li>
+                <li>Reduces unnecessary network traffic.</li>
+                <li>Improves Studio sidebar responsiveness.</li>
+                <li>Eliminates duplicate requests during rendering.</li>
+                <li>Uses Deferred synchronization similar to Odoo's own batching strategy.</li>
+                <li>Scales efficiently for large Studio forms containing many buttons.</li>
+            </ul>
+
+            <h3 style="margin-top:30px; color:#2c5364;">🔄 Upgrade & Maintainability</h3>
+
+            <ul style="line-height:26px;">
+                <li>Extends <b>WebStudioController</b> without replacing its core workflow.</li>
+                <li>Patches only <b>ViewButton</b> and Studio sidebar components.</li>
+                <li>Uses Odoo's official patch mechanism.</li>
+                <li>No override of business models.</li>
+                <li>No override of ORM methods such as <b>create()</b>, <b>write()</b>, <b>unlink()</b>, <b>read()</b>, or <b>search()</b>.</li>
+                <li>Minimal impact during future Odoo upgrades.</li>
+                <li>Each component has a single responsibility (Model, Controller, Service and Frontend Patch), making the module easy to maintain.</li>
+            </ul>
+
+        </div>
+
+        <div style="flex:1; min-width:45%; background:#eef2f7; padding:18px; border-radius:10px;">
+
+            <h3 style="margin-top:10px; color:#2c5364;">🧠 Frontend Patch Design</h3>
+
+            <p style="line-height:26px;">
+                The frontend extends only
+                <b>ViewButton</b>,
+                which is the exact execution point for button actions.
+                This allows approval cleanup to occur immediately before the
+                original business operation without altering normal Odoo behaviour.
+            </p>
+
+            <ul style="line-height:26px;">
+                <li>Only configured buttons execute additional logic.</li>
+                <li>Standard Odoo buttons remain completely unaffected.</li>
+                <li>Automatically saves unsaved records before revoking approvals.</li>
+                <li>Uses ORM service for secure server communication.</li>
+                <li>Returns execution to <b>super.onClick()</b>, preserving native functionality.</li>
+                <li>Includes error handling to prevent unexpected frontend failures.</li>
+            </ul>
+
+            <h3 style="margin-top:30px; color:#2c5364;">⚡ Performance Analysis</h3>
+
+            <div style="background:#fff; padding:15px; border-radius:10px;">
+
+                <ul style="line-height:24px;">
+                    <li>🟢 CPU Usage : Very Low</li>
+                    <li>🟢 Memory Usage : Negligible</li>
+                    <li>🟢 Database Load : Very Low</li>
+                    <li>🟢 No background workers.</li>
+                    <li>🟢 No scheduled jobs.</li>
+                    <li>🟢 No continuous monitoring processes.</li>
+                    <li>🟢 Standard Odoo operations remain completely unaffected.</li>
+                </ul>
+
+            </div>
+
+            <h3 style="margin-top:30px; color:#2c5364;">📦 Database Impact</h3>
+
+            <div style="background:#fff; padding:15px; border-radius:10px;">
+
+                <p style="margin-top:0;">
+                    Every configured button click performs approximately:
+                </p>
+
+                <div style="text-align:center; font-size:17px; line-height:34px; margin:20px 0;">
+
+                    <b>Configuration Search</b><br/>
+                    ↓<br/>
+
+                    <b>Approval Entry Search</b><br/>
+                    ↓<br/>
+
+                    <b>Approval Revoke</b><br/>
+                    ↓<br/>
+
+                    <b>Original Button Execution</b>
+
+                </div>
+
+                <ul style="line-height:24px;">
+                    <li>Only two lightweight searches.</li>
+                    <li>One targeted Revoke operation.</li>
+                    <li>No loops across business records.</li>
+                    <li>No recursive processing.</li>
+                    <li>No XML regeneration.</li>
+                    <li>No view rebuilding.</li>
+                    <li>No computed field recalculation.</li>
+                    <li>No writes on business documents.</li>
+                    <li>Database workload remains extremely small.</li>
+                </ul>
+
+            </div>
+
+            <h3 style="margin-top:30px; color:#2c5364;">📈 Scalability</h3>
+
+            <p style="line-height:26px;">
+                The implementation performs constant-time configuration lookups and
+                highly selective approval searches. Runtime complexity depends only
+                on the clicked record rather than the total number of business records.
+            </p>
+
+            <ul style="line-height:26px;">
+                <li>Suitable for enterprise production environments.</li>
+                <li>Supports MoreThan 200 of concurrent users.</li>
+                <li>Performs efficiently with databases containing hundreds of thousands of business records.</li>
+                <li>Indexed lookups prevent unnecessary full table scans.</li>
+                <li>Performance remains stable regardless of Sales Orders, Purchase Orders or Manufacturing Orders volume etc,...</li>
+            </ul>
+
+
+            <h3 style="margin-top:30px; color:#2c5364;">🧾 Final Technical Conclusion</h3>
+
+            <ul style="line-height:26px;">
+                <li>✔ Lightweight extension of Odoo Studio Approval Rules.</li>
+                <li>✔ Automatic cleanup of temporary approval entries.</li>
+                <li>✔ Optimized database queries using indexed fields.</li>
+                <li>✔ Batched frontend service minimizes RPC traffic.</li>
+                <li>✔ Minimal CPU, memory and database overhead.</li>
+                <li>✔ No impact on standard business workflows.</li>
+                <li>✔ Upgrade-friendly architecture using Odoo extension points.</li>
+                <li>✔ Safe for large-scale Enterprise production deployments.</li>
+            </ul>
+
+        </div>
+
+        <h2 style="margin-top:60px; color:#203a43;">
+            Steps To Configure: Approval Revoke
+        </h2>
+        <div style="margin-top:30px;">
+                <div style=" background:#fff; border-radius:12px; padding:15px;
+                                box-shadow:0 6px 18px rgba(0,0,0,.08); text-align:center; ">
+                    <p style="margin-top:15px;font-weight:bold;color:#2c5364;">
+                                Step 1
+                            </p>
+                            <img src="./assets/screenshots/1.png" alt="Step 1"
+                                    style="width:100%; border-radius:8px; border:1px solid #ddd; ">
+
+                        </div>
+
+                        <div style=" background:#fff;  border-radius:12px;  padding:15px;
+                                box-shadow:0 6px 18px rgba(0,0,0,.08);  text-align:center; ">
+                            <p style="margin-top:15px;font-weight:bold;color:#2c5364;">
+                                Step 2
+                            </p>
+                            <img src="./assets/screenshots/2.png" alt="Step 2"
+                                    style=" width:100%; border-radius:8px; border:1px solid #ddd;">
+
+                        </div>
+                    </div>
+
+
+    </div>
+
+    <section class="text-center my-5">
+        <h2 style="color:#222;">Our Odoo Services</h2>
+        <div class="row mt-4">
+
+            <div class="col-md-3 mb-4">
+                <div class="card shadow-sm border-0 p-4" style="border-radius:15px;">
+                    <img src="assets/icons/cogs.png" width="48" class="mx-auto mb-3">
+                    <h6>Customization</h6>
+                </div>
+            </div>
+
+            <div class="col-md-3 mb-4">
+                <div class="card shadow-sm border-0 p-4" style="border-radius:15px;">
+                    <img src="assets/icons/wrench.png" width="48" class="mx-auto mb-3">
+                    <h6>Implementation</h6>
+                </div>
+            </div>
+
+            <div class="col-md-3 mb-4">
+                <div class="card shadow-sm border-0 p-4" style="border-radius:15px;">
+                    <img src="assets/icons/lifebuoy.png" width="48" class="mx-auto mb-3">
+                    <h6>Support</h6>
+                </div>
+            </div>
+
+            <div class="col-md-3 mb-4">
+                <div class="card shadow-sm border-0 p-4" style="border-radius:15px;">
+                    <img src="assets/icons/puzzle.png" width="48" class="mx-auto mb-3">
+                    <h6>Integration</h6>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <section class="text-center my-5">
+        <h2 style="color:#222;">Need Help?</h2>
+        <div class="d-flex flex-column align-items-center mt-4">
+            <a href="mailto:odoodevs8068@gmail.com" class="btn btn-dark mb-2" style="width:250px;">
+                <i class="fa fa-envelope"></i> Email Us
+            </a>
+            <a href="https://wa.me/966542273082" class="btn btn-success mb-2" style="width:250px;">
+                <i class="fa fa-whatsapp"></i> WhatsApp (KSA)
+            </a>
+            <a href="https://wa.me/919360353170" class="btn btn-success" style="width:250px;">
+                <i class="fa fa-whatsapp"></i> WhatsApp (India)
+            </a>
+        </div>
+    </section>
+
+</div>
+</body>
+</html>
+

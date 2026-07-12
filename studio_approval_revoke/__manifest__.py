@@ -22,7 +22,7 @@
     'installable': True,
     'application': True,
     'auto_install': False,
-    'license': 'AGPL-3',
+
     'images': ['static/description/assets/screenshots/banner.png'],
     'icon': "/studio_approval_revoke/static/description/icon.png",
     'uninstall_hook': 'studio_revoke_uninstall_hook',
